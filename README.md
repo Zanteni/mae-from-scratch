@@ -1,65 +1,171 @@
 # Masked Autoencoder (MAE) — From Scratch in PyTorch
 
-A complete from-scratch implementation of **Masked Autoencoders Are Scalable Vision Learners** (He et al., 2021) built entirely in PyTorch — no high-level wrappers, no pretrained weights.
+A complete from-scratch implementation of **Masked Autoencoders Are Scalable Vision Learners** (He et al., 2021) built entirely in PyTorch.
 
 > *"If we are not able to rebuild it, we don't understand it."*
 
 ---
 
-## What is MAE?
+# Overview
+
+This repository reimplements the **Masked Autoencoder (MAE)** architecture from first principles to deeply understand self-supervised learning and Vision Transformers.
+
+The implementation covers the entire training pipeline:
+
+* Patch embedding
+* Random masking
+* Transformer encoder and decoder
+* Learnable positional embeddings
+* Reconstruction objective
+* End-to-end pretraining
+* Unit testing for every component
+
+No pretrained weights, no external MAE libraries, and no high-level wrappers were used.
+
+---
+
+# What is MAE?
 
 A Masked Autoencoder is a self-supervised vision model that learns rich image representations by solving a simple pretext task:
 
-1. Split an image into patches
-2. Randomly mask **75%** of them
-3. Train a Transformer encoder-decoder to reconstruct the missing patches from the visible **25%** only
+1. Split an image into patches.
+2. Randomly mask **75%** of them.
+3. Encode only the remaining **25%** visible patches.
+4. Reconstruct the missing patches.
 
-The model never sees labels — it learns purely from the structure of images.
-
----
-
-## Results
-
-Trained on **Oxford Flowers102** (8,189 images at 224×224) for 200 epochs.
-
-![Reconstruction 1](assets/reconstructions_flowers_01.png)
-![Reconstruction 2](assets/reconstructions_flowers_02.jpg)
-![Reconstruction 3](assets/reconstructions_flowers_03.png)
-
-The model successfully reconstructs the global structure and color of masked flowers using only 25% of visible patches as context.
+The model never sees labels and learns purely from the structure of images.
 
 ---
 
-## Architecture
+# Why MAE?
 
-```
+Previous vision methods process every image patch, making training expensive.
+
+MAE introduces a simple but powerful idea:
+
+* Mask most of the image.
+* Run the expensive Transformer encoder only on visible patches.
+
+Since self-attention scales quadratically with sequence length (`O(N²)`), processing only 25% of the patches dramatically reduces computation and memory requirements.
+
+This efficiency allows MAE to:
+
+* train larger Vision Transformers,
+* scale to larger datasets,
+* learn strong representations from unlabeled images.
+
+This is why the paper is called:
+
+> **Masked Autoencoders Are Scalable Vision Learners**
+
+---
+
+# Architecture
+
+```text
 Image (224×224)
     │
     ▼
-PatchEmbed          → splits into 196 patches of 16×16 via Conv2d
+PatchEmbed
+    │
+    ├── Split into 196 patches (16×16)
+    └── Linear projection to embeddings
     │
     ▼
-Random Masking      → keeps 25% visible (49/196 patches)
+Random Masking
+    │
+    ├── Keep 25% visible patches
+    └── Mask 75% of patches
     │
     ▼
-MAEEncoder          → 12-layer Transformer on visible patches only
-    │               → learnable positional embeddings + CLS token
+MAE Encoder
+    │
+    ├── Transformer blocks
+    ├── Learnable positional embeddings
+    └── Processes visible patches only
+    │
     ▼
-MAEDecoder          → 4-layer Transformer reconstructing all 196 patches
-    │               → mask tokens fill in missing positions
+Latent Representations
+    │
     ▼
-Prediction Head     → linear projection to pixel space (16×16×3 = 768)
+MAE Decoder
+    │
+    ├── Insert learnable mask tokens
+    ├── Restore original patch ordering
+    ├── Add decoder positional embeddings
+    └── Reconstruct all patches
+    │
+    ▼
+Prediction Head
+    │
+    ▼
+Pixel Reconstruction
 ```
 
 ---
 
-## Project Structure
+# Random Masking and Sequence Restoration
 
-```
+During masking, patches are randomly shuffled and only the visible patches are passed to the encoder.
+
+To reconstruct the image, the decoder:
+
+1. Projects encoder latents.
+2. Inserts learnable mask tokens.
+3. Uses `ids_restore` to recover the original patch ordering.
+4. Adds positional embeddings and reconstructs the complete image.
+
+This asymmetric encoder-decoder design is one of the key innovations of MAE.
+
+---
+
+# Reconstruction Objective
+
+The decoder predicts pixel values for **all patches**, including both visible and masked patches.
+
+However, the reconstruction loss is computed **only on the masked patches**:
+
+$$\mathcal{L} = \frac{1}{|\mathcal{M}|}\sum_{i \in \mathcal{M}} \|x_i - \hat{x}_i\|^2$$
+
+where $\mathcal{M}$ denotes the set of masked patches.
+
+This prevents the model from learning a trivial identity mapping and encourages the encoder to learn meaningful semantic representations.
+
+---
+
+# Results
+
+Trained on **Oxford Flowers102**:
+
+* 8,189 images
+* Resolution: 224×224
+* 200 epochs of self-supervised pretraining
+
+The model successfully reconstructs the global structure and color of masked flowers using only 25% of visible patches as context.
+
+### Reconstruction Example 1
+
+![Reconstruction 1](assets/reconstructions_flowers_01.png)
+
+### Reconstruction Example 2
+
+![Reconstruction 2](assets/reconstructions_flowers_02.png)
+
+### Reconstruction Example 3
+
+![Reconstruction 3](assets/reconstructions_flowers_03.png)
+
+---
+
+# Project Structure
+
+```text
 mae-from-scratch/
 ├── README.md
 ├── assets/
-│   └── reconstructions_flowers.png
+│   ├── reconstructions_flowers_01.png
+│   ├── reconstructions_flowers_02.png
+│   └── reconstructions_flowers_03.png
 ├── checkpoints/
 ├── notebooks/
 │   └── mae_from_scratch.ipynb
@@ -104,80 +210,108 @@ mae-from-scratch/
 
 ---
 
-## Implementation Details
+# Implementation Details
 
-Every component is implemented from scratch:
+Every component was implemented from scratch.
 
-| Component | Location |
-|---|---|
-| Patch Embedding | `src/components/patch_embed.py` |
-| Random Masking | `src/components/masking.py` |
+| Component                      | File                                 |
+| ------------------------------ | ------------------------------------ |
+| Patch Embedding                | `src/components/patch_embed.py`      |
+| Random Masking                 | `src/components/masking.py`          |
 | Learnable Positional Embedding | `src/positionembedding/learnable.py` |
-| Multi-Head Self-Attention | `src/layers/attention.py` |
-| MLP Block | `src/layers/mlp.py` |
-| Transformer Block | `src/layers/block.py` |
-| MAE Encoder | `src/models/encoder.py` |
-| MAE Decoder | `src/models/decoder.py` |
-| Full MAE Model | `src/models/mae.py` |
-| Loss Function | `src/engine/loss.py` |
-| Training Loop | `src/engine/train.py` |
-| Dataloader | `src/data/dataset.py` |
+| Multi-Head Self-Attention      | `src/layers/attention.py`            |
+| MLP Block                      | `src/layers/mlp.py`                  |
+| Transformer Block              | `src/layers/block.py`                |
+| MAE Encoder                    | `src/models/encoder.py`              |
+| MAE Decoder                    | `src/models/decoder.py`              |
+| Full MAE Model                 | `src/models/mae.py`                  |
+| Loss Function                  | `src/engine/loss.py`                 |
+| Training Loop                  | `src/engine/train.py`                |
+| Dataloader                     | `src/data/dataset.py`                |
 
-Each component includes unit tests covering output shapes, gradient flow, and optimizer updates.
+Every module includes unit tests covering:
 
----
-
-## Training Configuration
-
-| Hyperparameter | Value |
-|---|---|
-| Image size | 224×224 |
-| Patch size | 16×16 |
-| Mask ratio | 75% |
-| Encoder depth | 12 layers |
-| Encoder embed dim | 512 |
-| Decoder depth | 4 layers |
-| Decoder embed dim | 256 |
-| Optimizer | AdamW |
-| Learning rate | 1.5e-4 |
-| Weight decay | 0.05 |
-| Betas | (0.9, 0.95) |
-| Scheduler | Cosine Annealing |
-| Epochs | 200 |
-| Batch size | 64 |
+* shape correctness,
+* gradient flow,
+* optimizer updates,
+* end-to-end integration.
 
 ---
 
-## How to Run
+# Training Configuration
 
-Open the notebook on Kaggle:
+| Hyperparameter              | Value            |
+| --------------------------- | ---------------- |
+| Image Size                  | 224×224          |
+| Patch Size                  | 16×16            |
+| Mask Ratio                  | 75%              |
+| Encoder Depth               | 12               |
+| Encoder Embedding Dimension | 512              |
+| Decoder Depth               | 4                |
+| Decoder Embedding Dimension | 256              |
+| Optimizer                   | AdamW            |
+| Learning Rate               | 1.5e-4           |
+| Weight Decay                | 0.05             |
+| Betas                       | (0.9, 0.95)      |
+| Scheduler                   | Cosine Annealing |
+| Epochs                      | 200              |
+| Batch Size                  | 64               |
 
-[![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/zanteniwajdi/notebooka882fa1462)
+---
 
-Or run locally:
+# Model Size
+
+* Total Parameters: ~41.9M
+* Trainable Parameters: ~41.9M
+
+---
+
+# How to Run
+
+Install dependencies:
 
 ```bash
 pip install torch torchvision matplotlib
+```
+
+Run locally:
+
+```bash
 jupyter notebook notebooks/mae_from_scratch.ipynb
 ```
 
----
+Or open directly on Kaggle:
 
-## Limitations & Future Work
-
-- **Small dataset** — Flowers102 has only 8,189 images. MAE was originally trained on ImageNet (1.2M images). Larger datasets would produce sharper reconstructions.
-- **No fine-tuning** — this repo covers pretraining only. A natural next step is fine-tuning the encoder on a downstream classification task to evaluate learned representations.
-- **Model size** — the encoder (512 dim, 12 layers) is smaller than the original ViT-Large used in the paper. Scaling up would improve quality.
-- **No data augmentation** — only resize and ToTensor were used. Adding random crops and color jitter could improve generalization.
+[![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/zanteniwajdi/notebooka882fa1462)
 
 ---
 
-## References
+# Future Work
 
-- [Masked Autoencoders Are Scalable Vision Learners](https://arxiv.org/abs/2111.06377) — He et al., 2021
+* Fine-tune the encoder on downstream classification tasks.
+* Linear probing of learned representations.
+* Experiment with Rotary Positional Embeddings (RoPE).
+* Study different masking ratios.
+* Train on larger datasets (Tiny ImageNet, ImageNet).
+* Scale to ViT-Base and ViT-Large configurations.
+* Add stronger data augmentation.
 
 ---
 
-## Author
+# References
 
-**Wajdi Zanteni** — Second-year engineering student at Sup'Com, Training Manager at MLS Machine Learning Sup'Com, member of RLS Research Labs Sup'Com.
+* He, K., Chen, X., Xie, S., Li, Y., Dollár, P., & Girshick, R. (2021).
+
+  **Masked Autoencoders Are Scalable Vision Learners**
+
+  https://arxiv.org/abs/2111.06377
+
+---
+
+# Author
+
+**Wajdi Zanteni**
+
+Second-Year Engineering Student at Sup'Com
+Training Manager at MLS Machine Learning Sup'Com
+Member of RLS Research Labs Sup'Com
