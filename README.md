@@ -149,7 +149,7 @@ The model successfully reconstructs the global structure and color of masked flo
 
 ### Reconstruction Example 2
 
-![Reconstruction 2](assets/reconstructions_flowers_02.png)
+![Reconstruction 2](assets/reconstructions_flowers_02.jpg)
 
 ### Reconstruction Example 3
 
