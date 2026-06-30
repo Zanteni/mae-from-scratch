@@ -164,7 +164,7 @@ mae-from-scratch/
 ├── README.md
 ├── assets/
 │   ├── reconstructions_flowers_01.png
-│   ├── reconstructions_flowers_02.png
+│   ├── reconstructions_flowers_02.jpg
 │   └── reconstructions_flowers_03.png
 ├── checkpoints/
 ├── notebooks/
