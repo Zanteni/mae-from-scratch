@@ -255,7 +255,7 @@ Every module includes unit tests covering:
 | Betas                       | (0.9, 0.95)      |
 | Scheduler                   | Cosine Annealing |
 | Epochs                      | 200              |
-| Batch Size                  | 64               |
+| Batch Size                  | 32               |
 
 ---
 
