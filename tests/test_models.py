@@ -54,8 +54,9 @@ def test_encoder_layer_ids(encoder):
 
 
 def test_save_and_load_pretrained(encoder, tmp_path):
-    encoder.save_pretrained(tmp_path / "encoder.pt")
-    loaded = ViTEncoder.from_pretrained(tmp_path / "encoder.pt").eval()
+    path = tmp_path / "runs" / "not_created_yet" / "encoder.pt"  # as on Kaggle, when W&B owns the checkpoints
+    encoder.save_pretrained(path)
+    loaded = ViTEncoder.from_pretrained(path).eval()
     images = torch.randn(2, 3, 32, 32)
     assert torch.allclose(loaded(images), encoder.eval()(images))
 

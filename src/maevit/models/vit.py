@@ -2,6 +2,7 @@
 
 import re
 from os import PathLike
+from pathlib import Path
 
 import torch
 from torch import Tensor, nn
@@ -85,7 +86,9 @@ class ViTEncoder(Backbone):
         return self.num_layers + 1
 
     def save_pretrained(self, path: str | PathLike) -> None:
-        """Write architecture + weights to one file readable by `from_pretrained`."""
+        """Write architecture + weights to one file readable by `from_pretrained`. Creates missing folders."""
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
         torch.save({"config": self.config, "state_dict": self.state_dict()}, path)
 
     @classmethod

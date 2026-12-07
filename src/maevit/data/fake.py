@@ -24,6 +24,9 @@ class FakeDataModule(VisionDataModule):
     def setup(self, stage: str) -> None:
         transform = v2.Compose([v2.ToImage(), v2.ToDtype(torch.float32, scale=True), self.normalize()])
         self.train_set, self.val_set, self.test_set = (
-            FakeData(self.size, (3, self.image_size, self.image_size), self.num_classes, transform, random_offset=split * self.size)
+            FakeData(
+                self.size, (3, self.image_size, self.image_size), self.num_classes, transform,
+                random_offset=split * self.size,
+            )
             for split in range(3)
         )

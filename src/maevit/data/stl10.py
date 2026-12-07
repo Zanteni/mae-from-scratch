@@ -70,7 +70,8 @@ class STL10Classification(STL10Base):
         self.seed = seed
 
     def setup(self, stage: str) -> None:
-        augmented = STL10(self.root, split="train", transform=self.train_transform(self.min_scale, self.randaugment_ops))
+        train_transform = self.train_transform(self.min_scale, self.randaugment_ops)
+        augmented = STL10(self.root, split="train", transform=train_transform)
         plain = STL10(self.root, split="train", transform=self.eval_transform())
 
         order = torch.randperm(len(plain), generator=torch.Generator().manual_seed(self.seed)).tolist()
