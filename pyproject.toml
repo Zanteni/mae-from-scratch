@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maevit"
+version = "0.1.0"
+description = "Masked Autoencoder pre-training of Vision Transformers, with a reusable encoder and an SSL benchmark."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Wajdi Zanteni" }]
+dependencies = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "lightning>=2.3",
+    "torchmetrics>=1.0",
+    "jsonargparse[signatures]>=4.27",
+    "wandb>=0.16",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+maevit = "maevit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]  # frozen dataclass instances as defaults are intended (OptimConfig)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::UserWarning", "ignore::DeprecationWarning"]

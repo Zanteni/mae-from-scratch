@@ -1,0 +1,27 @@
+# MAE pre-training of a ViT-S/8 on the 100k unlabeled STL-10 images.
+#   maevit fit -c configs/stl10/pretrain.yaml
+# Output: runs/stl10/pretrain/encoder.pt  (load with ViTEncoder.from_pretrained)
+seed_everything: 42
+trainer:
+  max_epochs: 200
+  default_root_dir: runs/stl10/pretrain
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args: {project: maevit, group: stl10, job_type: pretrain, name: mae-pretrain}
+  callbacks:
+    - class_path: lightning.pytorch.callbacks.LearningRateMonitor
+      init_args: {logging_interval: step}
+model:
+  class_path: maevit.methods.MAEPretrainer
+  init_args:
+    encoder:
+      class_path: maevit.models.ViTEncoder
+      init_args: {image_size: 96, patch_size: 8, embed_dim: 384, depth: 12, num_heads: 6}
+    mask_ratio: 0.75
+    decoder_dim: 256
+    decoder_depth: 4
+    decoder_heads: 8
+    optim: {base_lr: 1.5e-4, weight_decay: 0.05, betas: [0.9, 0.95], warmup_epochs: 20}
+data:
+  class_path: maevit.data.STL10Pretrain
+  init_args: {root: data, batch_size: 256, num_workers: 4}
