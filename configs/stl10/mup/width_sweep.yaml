@@ -1,0 +1,29 @@
+# Base run of the SP-vs-muP learning-rate transfer study (driven by scripts/mup_sweep.py).
+# A short MAE pre-training of a 6-block ViT; the script sets width, parametrization and lr.
+#   python scripts/mup_sweep.py                       (full grid)
+#   maevit fit -c configs/stl10/mup/width_sweep.yaml  (one run at the base width)
+seed_everything: 42
+trainer:
+  max_epochs: 10
+  limit_train_batches: 100
+  limit_val_batches: 10
+  default_root_dir: runs/stl10/mup
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args: {project: maevit, group: mup-sweep, job_type: mup}
+model:
+  class_path: maevit.methods.MAEPretrainer
+  init_args:
+    encoder:
+      class_path: maevit.models.ViTEncoder
+      init_args: {image_size: 96, patch_size: 8, embed_dim: 128, depth: 6, num_heads: 2}
+    decoder_dim: 64
+    decoder_depth: 2
+    decoder_heads: 2
+    optim: {base_lr: 1.0e-3, weight_decay: 0.05, betas: [0.9, 0.95], warmup_epochs: 1}
+    parametrization:
+      class_path: maevit.methods.MuP
+      init_args: {base_width: 128}
+data:
+  class_path: maevit.data.STL10Pretrain
+  init_args: {root: data, batch_size: 256, num_workers: 4}

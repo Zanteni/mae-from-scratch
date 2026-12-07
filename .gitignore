@@ -1,4 +1,22 @@
-## Pretrained Checkpoint
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
 
-The trained checkpoint (`mae_flowers_epoch200.pt`) is available on Kaggle:
-[Download here](https://www.kaggle.com/zanteniwajdi/notebooka882fa1462/output)
+# Data, runs and artifacts
+data/
+runs/
+wandb/
+lightning_logs/
+*.ckpt
+*.pt
+
+# Notebooks / editors
+.ipynb_checkpoints/
+.vscode/
+.idea/

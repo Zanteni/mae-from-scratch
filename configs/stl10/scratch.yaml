@@ -1,0 +1,26 @@
+# Baseline for fine-tuning: identical recipe, random initialisation, no layer-wise decay.
+#   maevit fit -c configs/stl10/scratch.yaml
+seed_everything: 42
+test_after_fit: true
+trainer:
+  max_epochs: 100
+  default_root_dir: runs/stl10/scratch
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args: {project: maevit, group: stl10, job_type: finetune, name: finetune-scratch}
+  callbacks:
+    - class_path: lightning.pytorch.callbacks.LearningRateMonitor
+      init_args: {logging_interval: step}
+model:
+  class_path: maevit.methods.FineTune
+  init_args:
+    backbone:
+      class_path: maevit.models.ViTEncoder
+      init_args: {image_size: 96, patch_size: 8, embed_dim: 384, depth: 12, num_heads: 6}
+    num_classes: 10
+    layer_decay: 1.0
+    label_smoothing: 0.1
+    optim: {base_lr: 1.0e-3, weight_decay: 0.05, betas: [0.9, 0.999], warmup_epochs: 5}
+data:
+  class_path: maevit.data.STL10Classification
+  init_args: {root: data, batch_size: 256, num_workers: 4, label_fraction: 1.0, randaugment_ops: 2}
